@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Мини-приложение</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://sdk.taddy.pro/web/taddy.min.js" data-pub-id="b22a700e2ec5f5d793f4a941fb3e2e68"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+    <script src="https://richinfo.co/richpartners/telegram/js/tg-ob.js"></script>
+    <script>
+      (function () {
+        try {
+          if (typeof TelegramAdsController !== "undefined") {
+            window.__richAdsCtrl = new TelegramAdsController();
+            window.__richAdsCtrl.initialize({ pubId: "978542", appId: "7286" });
+          }
+        } catch (e) { console.warn("RichAds init failed:", e); }
+      })();
+    </script>
+    <link rel="stylesheet" href="/style.css?v=16" />
+  </head>
+  <body>
+    <!-- Welcome overlay (first open only) -->
+    <div id="welcome" class="welcome hidden">
+      <div class="welcome__card">
+        <div class="welcome__emoji">👋</div>
+        <h1 class="welcome__title">
+          Добро пожаловать<span id="welcomeName"></span>!
+        </h1>
+        <p class="welcome__text">
+          Это ваше личное пространство. Здесь будут задания, звёзды, билеты и
+          приглашения друзей. Готовы начать?
+        </p>
+        <button id="welcomeBtn" class="btn btn--primary">Начать</button>
+      </div>
+    </div>
+
+    <!-- App shell -->
+    <main class="app">
+      <header class="app__header">
+        <div class="profile">
+          <div class="profile__avatar" id="avatar">
+            <span id="avatarFallback">?</span>
+          </div>
+          <div class="profile__meta">
+            <div class="profile__name" id="userName">Загрузка…</div>
+            <div class="profile__sub" id="profileSub">Главная</div>
+          </div>
+          <div class="header-actions">
+            <button id="checkinBtn" class="hdr-icon-btn" title="Ежедневный чек-ин">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+                <polyline points="9 16 11 18 15 14"/>
+              </svg>
+              <span id="checkinBadge" class="hdr-icon-btn__badge hidden"></span>
+            </button>
+            <button id="spinBtn" class="hdr-icon-btn" title="Бонусное вращение">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 2a10 10 0 0 1 10 10"/>
+                <polyline points="22 2 22 8 16 8"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <span id="spinBadge" class="hdr-icon-btn__badge hidden"></span>
+            </button>
+          </div>
+          <button id="adminBtn" class="admin-btn hidden" title="Админ-панель">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="currentColor" d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>
+            </svg>
+            <span>Админ</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- HOME view -->
+      <section class="view" id="view-home">
+        <section class="balance-card">
+          <div class="balance-card__label">Баланс</div>
+          <div class="balance-card__main">
+            <span class="star-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28">
+                <path
+                  fill="#FFCD3C"
+                  d="M12 2.5l2.9 6.4 7 .8-5.2 4.8 1.5 6.9L12 17.9l-6.2 3.5 1.5-6.9L2.1 9.7l7-.8z"
+                />
+              </svg>
+            </span>
+            <span class="balance-card__num" id="balance">0</span>
+          </div>
+          <div class="balance-card__usdt">
+            ≈ <span id="balanceUsdt">0.0000</span> USDT
+            <span class="balance-card__rate" id="rateNote"></span>
+          </div>
+          <button id="withdrawBtn" class="btn btn--withdraw">Вывод</button>
+        </section>
+
+        <section class="stats">
+          <button type="button" class="stat stat--btn" id="statTasksBtn" data-goto="tasks">
+            <div class="stat__num" id="tasksTotal">0</div>
+            <div class="stat__label">задания</div>
+          </button>
+          <div class="stat">
+            <div class="stat__num" id="adstar">0</div>
+            <div class="stat__label stat__label--adstar">
+              <svg class="stat__ico" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="14" height="14" rx="2" fill="#FFD700"/><polygon points="7,2 8.5,5.5 12,5.8 9.5,8 10.3,11.5 7,9.7 3.7,11.5 4.5,8 2,5.8 5.5,5.5" fill="#fff"/></svg>
+              <span>ADSTAR</span>
+            </div>
+          </div>
+          <button type="button" class="stat stat--btn" id="statRefsBtn" data-goto="friends">
+            <div class="stat__num" id="referrals">0</div>
+            <div class="stat__label">рефералы</div>
+          </button>
+        </section>
+
+        <button id="watchBtn" class="btn btn--watch">Смотреть</button>
+        <button id="promoBtn" class="btn btn--ghost btn--promo">
+          🎁 Активировать промокод
+        </button>
+
+        <!-- Transaction history -->
+        <section class="tx-section">
+          <div class="tx-section__head">
+            <h3 class="tx-section__title">История операций</h3>
+            <button id="txRefreshBtn" class="tx-section__refresh" aria-label="Обновить">⟳</button>
+          </div>
+          <div id="txList" class="tx-list">
+            <div class="tx-empty">Загрузка…</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- TASKS view -->
+      <section class="view hidden" id="view-tasks">
+        <section class="tasks-hero">
+          <div class="tasks-hero__icon">🎯</div>
+          <h2 class="tasks-hero__title">Задания</h2>
+          <p class="tasks-hero__text">
+            Выполняйте задания и получайте звёзды + случайный бонус
+            <b>1–10 ADSTAR</b> за каждое выполнение.
+          </p>
+        </section>
+        <div class="tasks-list" id="tasksList">
+          <div class="tasks-empty" id="tasksEmpty">Загрузка заданий…</div>
+        </div>
+      </section>
+
+      <!-- FRIENDS view -->
+      <section class="view hidden" id="view-friends">
+        <section class="friends-hero">
+          <div class="friends-hero__icon">🤝</div>
+          <h2 class="friends-hero__title">Приглашайте друзей</h2>
+          <p class="friends-hero__text">
+            Получайте <b>30%</b> от заработка приглашённых. А когда друг
+            выполнит <b>25 заданий</b>, вы получаете <b>$0.10</b> в звёздах,
+            а он — <b>$0.01</b>.
+          </p>
+          <div class="friends-hero__actions">
+            <button id="shareBtn" class="btn btn--primary">
+              Пригласить друга
+            </button>
+            <button id="copyBtn" class="btn btn--ghost">
+              Скопировать ссылку
+            </button>
+          </div>
+          <div class="friends-hero__link" id="inviteLink">—</div>
+        </section>
+
+        <section class="friends-summary">
+          <div class="friends-summary__cell">
+            <div class="friends-summary__num" id="frCount">0</div>
+            <div class="friends-summary__label">приглашено</div>
+          </div>
+          <div class="friends-summary__cell">
+            <div class="friends-summary__num">
+              <span class="star-mini" aria-hidden="true">★</span>
+              <span id="frBonus">0</span>
+            </div>
+            <div class="friends-summary__label">ваш бонус</div>
+          </div>
+          <div class="friends-summary__cell">
+            <div class="friends-summary__num">
+              <span class="star-mini" aria-hidden="true">★</span>
+              <span id="frEarned">0</span>
+            </div>
+            <div class="friends-summary__label">они заработали</div>
+          </div>
+        </section>
+
+        <section class="friends-list" id="friendsList">
+          <div class="friends-empty" id="friendsEmpty">
+            Пока никого нет. Поделитесь ссылкой, чтобы пригласить первого
+            друга!
+          </div>
+        </section>
+      </section>
+
+      <!-- GAMES view -->
+      <section class="view hidden" id="view-games">
+        <section class="games-hero">
+          <div class="games-hero__icon">🎮</div>
+          <h2 class="games-hero__title">Игры</h2>
+          <p class="games-hero__text">
+            Играйте против других игроков и выигрывайте звёзды!
+          </p>
+        </section>
+        <div class="games-list">
+          <div class="game-card" id="gameRouletteCard">
+            <div class="game-card__icon">🎡</div>
+            <div class="game-card__info">
+              <div class="game-card__name">Рулетка</div>
+              <div class="game-card__desc">Поставьте звёзды — выиграй весь банк</div>
+            </div>
+            <div class="game-card__arrow">›</div>
+          </div>
+          <div class="game-card" id="gameCrashCard">
+            <div class="game-card__icon">💥</div>
+            <div class="game-card__info">
+              <div class="game-card__name">Crash</div>
+              <div class="game-card__desc">Выведи вовремя — или потеряй всё!</div>
+            </div>
+            <div class="game-card__arrow">›</div>
+          </div>
+          <div class="game-card" id="gamePlinkoCard">
+            <div class="game-card__icon">🎯</div>
+            <div class="game-card__info">
+              <div class="game-card__name">Plinko</div>
+              <div class="game-card__desc">Брось шарик и поймай множитель до x5.6!</div>
+            </div>
+            <div class="game-card__arrow">›</div>
+          </div>
+        </div>
+
+        <!-- Contests for users -->
+        <section class="contests-section">
+          <h3 class="contests-section__title">🏆 Конкурсы</h3>
+          <div id="contestsList" class="contests-list">
+            <div class="contests-empty">Загрузка конкурсов…</div>
+          </div>
+        </section>
+      </section>
+
+      <nav class="tabs">
+        <button class="tab tab--active" data-tab="home">Главная</button>
+        <button class="tab" data-tab="tasks">Задания</button>
+        <button class="tab" data-tab="friends">Друзья</button>
+        <button class="tab" data-tab="games">Игры</button>
+      </nav>
+    </main>
+
+    <!-- Withdraw modal -->
+    <div id="withdrawModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="1"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="withdrawClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">Вывод средств</h2>
+
+        <div class="modal__balance">
+          Доступно:
+          <b><span class="star-mini">★</span> <span id="wAvail">0</span></b>
+        </div>
+
+        <div class="method">
+          <button class="method__btn method__btn--active" data-method="xrocket_ton">
+            <div class="method__name">xRocket</div>
+            <div class="method__sub">в TON</div>
+          </button>
+          <button class="method__btn" data-method="telegram_stars">
+            <div class="method__name">Telegram</div>
+            <div class="method__sub">в звёздах ★</div>
+          </button>
+        </div>
+
+        <label class="field">
+          <span class="field__label">Сумма (в звёздах)</span>
+          <div class="field__input">
+            <input
+              id="wAmount"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              placeholder="0"
+            />
+            <span class="field__suffix">★</span>
+          </div>
+          <div class="quick">
+            <button class="quick__btn" data-pct="25">25%</button>
+            <button class="quick__btn" data-pct="50">50%</button>
+            <button class="quick__btn" data-pct="100">Макс</button>
+          </div>
+        </label>
+
+        <div class="convert">
+          Получите: <b id="wConvert">—</b>
+          <div class="convert__usd" id="wConvertUsd"></div>
+        </div>
+
+        <div class="modal__hint" id="wHint">
+          Минимум для вывода в xRocket — 200 ★. Минимум для перевода
+          в Telegram Stars — 50 ★.
+        </div>
+
+        <div class="modal__error hidden" id="wError"></div>
+
+        <button id="withdrawSubmit" class="btn btn--primary">
+          Запросить вывод
+        </button>
+      </div>
+    </div>
+
+    <!-- Roulette rooms modal -->
+    <div id="rouletteRoomsModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="rouletteRooms"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="rouletteRoomsClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">🎡 Рулетка — выбор комнаты</h2>
+        <p class="modal__hint">Выберите комнату по лимиту ставок. Игра начнётся через 30 секунд после того, как войдут 2 игрока.</p>
+        <div class="rooms-list" id="roomsList">
+          <div class="room-card" data-room="1">
+            <div class="room-card__head">
+              <span class="room-card__num">Комната 1</span>
+              <span class="room-card__limit">0.01 — 1 ★</span>
+            </div>
+            <div class="room-card__status" id="roomStatus1">Нет активной игры</div>
+          </div>
+          <div class="room-card" data-room="2">
+            <div class="room-card__head">
+              <span class="room-card__num">Комната 2</span>
+              <span class="room-card__limit">1 — 30 ★</span>
+            </div>
+            <div class="room-card__status" id="roomStatus2">Нет активной игры</div>
+          </div>
+          <div class="room-card" data-room="3">
+            <div class="room-card__head">
+              <span class="room-card__num">Комната 3</span>
+              <span class="room-card__limit">от 0.01 ★ (без лимита)</span>
+            </div>
+            <div class="room-card__status" id="roomStatus3">Нет активной игры</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Roulette game lobby modal (full-screen) -->
+    <div id="rouletteGameModal" class="modal modal--fullscreen hidden" role="dialog" aria-modal="true">
+      <div class="roulette-game-card">
+        <!-- Header -->
+        <div class="roulette-game-header">
+          <button class="modal__close roulette-game-close" id="rouletteGameClose" aria-label="Закрыть">×</button>
+          <div class="game-header">
+            <h2 class="modal__title" id="gameTitle">🎡 Рулетка</h2>
+            <div class="game-pot-badge" id="gamePotBadge">Банк: 0 ★</div>
+          </div>
+          <div class="game-countdown-bar hidden" id="gameCountdownBar">
+            <span>Начало через:</span>
+            <span class="game-countdown-secs" id="gameCountdownSecs">30</span>
+            <span>с</span>
+          </div>
+          <div class="game-waiting-note" id="gameWaitingNote">⏳ Ожидание второго игрока…</div>
+        </div>
+
+        <!-- Scrollable body -->
+        <div class="roulette-game-body">
+          <!-- SVG Pie wheel -->
+          <div class="roulette-wheel-wrap">
+            <div class="game-wheel-pointer">▼</div>
+            <svg id="gameWheelSvg" viewBox="0 0 220 220" width="220" height="220">
+              <circle cx="110" cy="110" r="108" fill="#1a1d27" stroke="#2a2e3e" stroke-width="2"/>
+              <g id="gameWheelSlices"></g>
+              <circle cx="110" cy="110" r="28" fill="#181b22" stroke="#2a2e3e" stroke-width="2"/>
+              <text id="gameWheelCenterText" x="110" y="116" text-anchor="middle" font-size="11" fill="#8a93a6">ждём…</text>
+            </svg>
+          </div>
+
+          <!-- Bets list -->
+          <div class="game-bets-wrap">
+            <div class="game-bets-title">Участники:</div>
+            <div class="game-bets-list" id="gameBetsList">
+              <div class="game-bets-empty">Ещё никто не поставил</div>
+            </div>
+          </div>
+
+          <!-- Strip animation (hidden until game resolves) -->
+          <div class="roulette-strip-wrap hidden" id="rouletteStripWrap">
+            <div class="roulette-strip-label">🎰 Выбираем победителя…</div>
+            <div class="roulette-strip-viewport" id="rouletteStripViewport">
+              <div class="roulette-strip-marker-line"></div>
+              <div class="roulette-strip-inner" id="rouletteStripInner"></div>
+            </div>
+          </div>
+
+          <div class="modal__error hidden" id="gameError"></div>
+
+          <!-- Result overlay -->
+          <div class="game-result hidden" id="gameResult">
+            <div class="game-result__trophy">🏆</div>
+            <div class="game-result__title" id="gameResultTitle">Победитель</div>
+            <div class="game-result__payout" id="gameResultPayout"></div>
+            <div class="game-result__you hidden" id="gameResultYou">🎉 Это вы!</div>
+            <button id="gamePlayAgainBtn" class="btn btn--primary">Играть снова</button>
+          </div>
+        </div>
+
+        <!-- Bet form pinned at bottom -->
+        <div class="game-bet-form" id="gameBetForm">
+          <div class="game-bet-form__top">
+            <div class="game-balance-display" id="gameBalanceDisplay">Баланс: — ★</div>
+            <div class="game-bet-hint" id="gameBetHint"></div>
+          </div>
+          <div class="field__input game-bet-input-wrap">
+            <input id="gameBetAmount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Сумма ставки ★" />
+            <span class="field__suffix">★</span>
+          </div>
+          <button id="gameBetBtn" class="btn btn--primary">Поставить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Crash game modal (full-screen) -->
+    <div id="crashModal" class="modal modal--fullscreen hidden" role="dialog" aria-modal="true">
+      <div class="crash-game-card">
+        <!-- Header -->
+        <div class="crash-header">
+          <button class="modal__close crash-close" id="crashClose" aria-label="Закрыть">×</button>
+          <div class="crash-header-title">💥 CRASH</div>
+        </div>
+
+        <!-- Multiplier area -->
+        <div class="crash-mult-area">
+          <div class="crash-mult-stage">
+            <div class="crash-rocket" id="crashRocket" aria-hidden="true">
+              <span class="crash-rocket__emoji">🚀</span>
+              <span class="crash-rocket__trail"></span>
+            </div>
+            <div class="crash-mult-display" id="crashMultDisplay">1.00×</div>
+            <div class="crash-explosion hidden" id="crashExplosion" aria-hidden="true">💥</div>
+          </div>
+          <div class="crash-status-text" id="crashStatusText">Загрузка…</div>
+        </div>
+
+        <!-- Player bets list -->
+        <div class="crash-players-wrap">
+          <div class="crash-players-title">Участники:</div>
+          <div class="crash-players-list" id="crashPlayersList">
+            <div class="crash-empty">Ставок нет</div>
+          </div>
+        </div>
+
+        <!-- Countdown row (visible during the betting window even after the
+             user has placed a bet, so they can see how long is left). -->
+        <div class="crash-countdown-wrap hidden" id="crashCountdownWrap">
+          🚀 Старт через <span id="crashCountdownSecs">30</span> с
+        </div>
+
+        <!-- Betting form (only when the user has not yet bet) -->
+        <div class="crash-bet-form" id="crashBetForm">
+          <div class="crash-balance-display" id="crashBalanceDisplay">Баланс: — ★</div>
+          <div class="field__input crash-bet-input-wrap">
+            <input id="crashBetAmount" type="number" inputmode="decimal" min="0.05" step="0.01" placeholder="Ставка ★ (мин. 0.05)" />
+            <span class="field__suffix">★</span>
+          </div>
+          <button id="crashBetBtn" class="btn btn--primary">Поставить</button>
+        </div>
+
+        <!-- Cash-out button (running phase, active bet) -->
+        <div class="crash-cashout-wrap hidden" id="crashCashoutWrap">
+          <div class="crash-my-bet-info" id="crashMyBetInfo">Ваша ставка: — ★</div>
+          <button id="crashCashoutBtn" class="btn btn--success">
+            💸 Вывести ×<span id="crashCashoutMult">1.00</span>
+          </button>
+        </div>
+
+        <!-- Already bet notice (betting, user bet placed) -->
+        <div class="crash-already-bet hidden" id="crashAlreadyBet">
+          ✅ Ставка принята! Ожидайте старта.
+        </div>
+
+        <div class="modal__error hidden" id="crashError"></div>
+      </div>
+    </div>
+
+    <!-- Admin panel overlay -->
+    <div id="adminPanel" class="admin hidden" role="dialog" aria-modal="true">
+      <header class="admin__header">
+        <button class="admin__close" id="adminClose" aria-label="Закрыть">←</button>
+        <h2 class="admin__title">Админ-панель</h2>
+      </header>
+
+      <nav class="admin__tabs">
+        <button class="admin-tab admin-tab--active" data-admin-tab="users">
+          Пользователи
+        </button>
+        <button class="admin-tab" data-admin-tab="tasks">Задания</button>
+        <button class="admin-tab" data-admin-tab="promos">Промокоды</button>
+        <button class="admin-tab" data-admin-tab="contests">Конкурсы</button>
+        <button class="admin-tab" data-admin-tab="games">Игры</button>
+        <button class="admin-tab" data-admin-tab="withdrawals">
+          Выводы
+          <span id="adminWdBadge" class="admin-tab__badge hidden">0</span>
+        </button>
+        <button class="admin-tab" data-admin-tab="ads">Реклама</button>
+      </nav>
+
+      <!-- Users tab -->
+      <section class="admin__section" id="admin-users">
+        <div class="admin__search">
+          <input
+            id="adminUserSearch"
+            type="search"
+            placeholder="Поиск по имени, юзернейму или ID…"
+            autocomplete="off"
+          />
+          <select id="adminUserSort" class="admin__select" aria-label="Сортировка">
+            <option value="last_seen">По активности</option>
+            <option value="balance">По балансу ★</option>
+            <option value="first_seen">По дате регистрации</option>
+          </select>
+        </div>
+        <p class="admin__hint">Нажмите на пользователя, чтобы изменить баланс или назначить администратором.</p>
+        <div id="adminUsersList">
+          <div class="admin-user-group">
+            <div class="admin-user-group__title">👑 Администраторы <span id="adminAdminsCount" class="admin-user-group__count">0</span></div>
+            <div class="admin__list" id="adminAdminsList">
+              <div class="admin__empty">Загрузка…</div>
+            </div>
+          </div>
+          <div class="admin-user-group">
+            <div class="admin-user-group__title">👤 Пользователи <span id="adminPlainCount" class="admin-user-group__count">0</span></div>
+            <div class="admin__list" id="adminPlainList">
+              <div class="admin__empty">Загрузка…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tasks tab -->
+      <section class="admin__section hidden" id="admin-tasks">
+        <button id="adminAddTaskBtn" class="btn btn--primary admin__add-btn">
+          + Добавить задание
+        </button>
+        <div class="admin__list" id="adminTasksList">
+          <div class="admin__empty">Загрузка…</div>
+        </div>
+      </section>
+
+      <!-- Promos tab -->
+      <section class="admin__section hidden" id="admin-promos">
+        <button id="adminAddPromoBtn" class="btn btn--primary admin__add-btn">
+          + Добавить промокод
+        </button>
+        <div class="admin__list" id="adminPromosList">
+          <div class="admin__empty">Загрузка…</div>
+        </div>
+      </section>
+
+      <!-- Contests tab -->
+      <section class="admin__section hidden" id="admin-contests">
+        <button id="adminAddContestBtn" class="btn btn--primary admin__add-btn">
+          + Создать конкурс
+        </button>
+        <div class="admin__list" id="adminContestsList">
+          <div class="admin__empty">Загрузка…</div>
+        </div>
+      </section>
+
+      <!-- Games tab -->
+      <section class="admin__section hidden" id="admin-games">
+        <div class="admin__danger-zone">
+          <button id="adminResetGamesBtn" class="btn btn--danger">
+            🗑 Обнулить все данные по играм
+          </button>
+          <div class="admin__danger-hint">
+            Удалит историю Spin, Рулетки, Crash и Plinko, а также соответствующие
+            записи в истории операций. Балансы пользователей не затрагиваются.
+          </div>
+        </div>
+
+        <!-- Sub-tabs -->
+        <nav class="admin-sub-tabs">
+          <button class="admin-sub-tab admin-sub-tab--active" data-sub-tab="spin">Бонусное вращение</button>
+          <button class="admin-sub-tab" data-sub-tab="roulette">Рулетка</button>
+          <button class="admin-sub-tab" data-sub-tab="crash">Crash</button>
+          <button class="admin-sub-tab" data-sub-tab="plinko">Plinko</button>
+        </nav>
+
+        <!-- Bonus Spin sub-section -->
+        <div class="admin-sub-section" id="admin-sub-spin">
+          <div class="game-stats-totals" id="adminSpinTotals">
+            <div class="admin__empty">Загрузка…</div>
+          </div>
+          <div class="game-stats-today" id="adminSpinToday"></div>
+          <div class="roulette-stats-table-wrap">
+            <table class="roulette-stats-table">
+              <thead>
+                <tr><th>Дата</th><th>Всего</th><th>Бесп.</th><th>Платн.</th><th>Сбор ★</th><th>Выплата ★</th><th>Прибыль ★</th></tr>
+              </thead>
+              <tbody id="adminSpinBody">
+                <tr><td colspan="7" class="admin__empty">Нет данных</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Roulette sub-section -->
+        <div class="admin-sub-section hidden" id="admin-sub-roulette">
+          <div class="game-stats-totals" id="adminRouletteTotals2">
+            <div class="admin__empty">Загрузка…</div>
+          </div>
+          <div class="game-stats-today" id="adminRouletteToday"></div>
+          <div class="roulette-stats-table-wrap">
+            <table class="roulette-stats-table">
+              <thead>
+                <tr><th>Дата</th><th>Игр</th><th>Ставки ★</th><th>Комиссия ★</th></tr>
+              </thead>
+              <tbody id="adminRouletteBody2">
+                <tr><td colspan="4" class="admin__empty">Нет данных</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Crash sub-section -->
+        <div class="admin-sub-section hidden" id="admin-sub-crash">
+          <div class="game-stats-totals" id="adminCrashTotals">
+            <div class="admin__empty">Загрузка…</div>
+          </div>
+          <div class="game-stats-today" id="adminCrashToday"></div>
+          <div class="roulette-stats-table-wrap">
+            <table class="roulette-stats-table">
+              <thead>
+                <tr><th>Дата</th><th>Игр</th><th>Ставки ★</th><th>Выплата ★</th><th>Прибыль ★</th></tr>
+              </thead>
+              <tbody id="adminCrashBody">
+                <tr><td colspan="5" class="admin__empty">Нет данных</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Plinko sub-section -->
+        <div class="admin-sub-section hidden" id="admin-sub-plinko">
+          <div class="game-stats-totals" id="adminPlinkoTotals">
+            <div class="admin__empty">Загрузка…</div>
+          </div>
+          <div class="game-stats-today" id="adminPlinkoToday"></div>
+          <div class="roulette-stats-table-wrap">
+            <table class="roulette-stats-table">
+              <thead>
+                <tr><th>Дата</th><th>Игр</th><th>Ставки ★</th><th>Выплата ★</th><th>Прибыль ★</th></tr>
+              </thead>
+              <tbody id="adminPlinkoBody">
+                <tr><td colspan="5" class="admin__empty">Нет данных</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Withdrawals tab -->
+      <section class="admin__section hidden" id="admin-withdrawals">
+        <nav class="admin-sub-tabs">
+          <button class="admin-sub-tab admin-sub-tab--active" data-wd-status="pending">Ожидают</button>
+          <button class="admin-sub-tab" data-wd-status="approved">Одобрены</button>
+          <button class="admin-sub-tab" data-wd-status="rejected">Отклонены</button>
+        </nav>
+        <div class="admin__list" id="adminWithdrawalsList">
+          <div class="admin__empty">Загрузка…</div>
+        </div>
+      </section>
+
+      <!-- Ads tab -->
+      <section class="admin__section hidden" id="admin-ads">
+        <!-- Totals -->
+        <div id="adminAdsTotals" class="game-stats-totals">
+          <div class="admin__empty">Загрузка…</div>
+        </div>
+
+        <!-- Reset button -->
+        <div class="admin__danger-zone" style="margin:0 16px 12px">
+          <button id="adminAdsResetBtn" class="btn btn--danger">
+            🗑 Сбросить всю статистику рекламы
+          </button>
+          <div class="admin__danger-hint">
+            Удалит все записи о просмотрах рекламы. Балансы пользователей не затрагиваются.
+          </div>
+        </div>
+
+        <!-- Per-provider controls -->
+        <div id="adminAdsProviders" style="margin:0 16px 12px;display:flex;flex-direction:column;gap:8px;">
+        </div>
+
+        <!-- Today report -->
+        <h4 style="margin:12px 0 6px;font-size:.8rem;opacity:.6;text-transform:uppercase;letter-spacing:.05em">Сегодня</h4>
+        <div id="adminAdsTodayWrap" class="roulette-stats-table-wrap">
+          <table class="roulette-stats-table">
+            <thead>
+              <tr><th>Провайдер</th><th>Просмотры</th><th>Выплачено ★</th><th>Выплачено ADSTAR</th></tr>
+            </thead>
+            <tbody id="adminAdsTodayBody">
+              <tr><td colspan="4" class="admin__empty">Нет данных</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 30-day daily history -->
+        <h4 style="margin:12px 0 6px;font-size:.8rem;opacity:.6;text-transform:uppercase;letter-spacing:.05em">Последние 30 дней</h4>
+        <div id="adminAdsDailyWrap" class="roulette-stats-table-wrap">
+          <table class="roulette-stats-table">
+            <thead>
+              <tr><th>Дата</th><th>Провайдер</th><th>Просмотры</th><th>Выплачено ★</th><th>ADSTAR</th></tr>
+            </thead>
+            <tbody id="adminAdsDailyBody">
+              <tr><td colspan="5" class="admin__empty">Нет данных</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Edit user modal -->
+    <div id="userEditModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="1"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="userEditClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">Изменить баланс</h2>
+        <div class="modal__balance" id="userEditWho">—</div>
+
+        <label class="field">
+          <span class="field__label">Баланс ★ (звёзды)</span>
+          <div class="field__input">
+            <input id="userEditBalance" type="number" inputmode="decimal" min="0" step="0.01" />
+            <span class="field__suffix">★</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">ADSTAR</span>
+          <div class="field__input">
+            <input id="userEditCoins" type="number" inputmode="numeric" min="0" step="1" />
+            <span class="field__suffix">ADSTAR</span>
+          </div>
+        </label>
+
+        <div class="user-edit-admin">
+          <div>
+            <div class="user-edit-admin__title">Права администратора</div>
+            <div class="user-edit-admin__sub" id="userEditAdminSub">Может управлять пользователями, заданиями, промокодами и конкурсами.</div>
+          </div>
+          <button type="button" id="userEditAdminToggle" class="btn btn--ghost user-edit-admin__btn">Сделать админом</button>
+        </div>
+
+        <div class="modal__error hidden" id="userEditError"></div>
+        <button id="userEditSave" class="btn btn--primary">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- Contest edit modal -->
+    <div id="contestEditModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="contestEdit"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="contestEditClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title" id="contestEditTitle">Новый конкурс</h2>
+
+        <label class="field">
+          <span class="field__label">Название</span>
+          <div class="field__input">
+            <input id="contestEditName" type="text" placeholder="Например: Розыгрыш Telegram Premium" />
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Описание</span>
+          <div class="field__input">
+            <textarea id="contestEditDesc" rows="3" placeholder="Условия и детали конкурса"></textarea>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Приз</span>
+          <div class="field__input">
+            <input id="contestEditPrize" type="text" placeholder="Например: 500 ★ или Telegram Premium" />
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Цена участия (ADSTAR)</span>
+          <div class="field__input">
+            <input id="contestEditFee" type="number" inputmode="numeric" min="0" step="1" placeholder="0" />
+            <span class="field__suffix">ADSTAR</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Лимит участников (необязательно)</span>
+          <div class="field__input">
+            <input id="contestEditLimit" type="number" inputmode="numeric" min="0" step="1" placeholder="без лимита" />
+          </div>
+        </label>
+
+        <div class="modal__error hidden" id="contestEditError"></div>
+        <button id="contestEditSave" class="btn btn--primary">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- Add/edit task modal -->
+    <div id="taskEditModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="1"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="taskEditClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title" id="taskEditTitle">Новое задание</h2>
+
+        <label class="field">
+          <span class="field__label">Название</span>
+          <div class="field__input">
+            <input id="taskEditName" type="text" placeholder="Название задания" />
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Ссылка</span>
+          <div class="field__input">
+            <input id="taskEditUrl" type="url" placeholder="https://…" />
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Вознаграждение</span>
+          <div class="field__input">
+            <input id="taskEditReward" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" />
+            <span class="field__suffix">★</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Описание (необязательно)</span>
+          <div class="field__input">
+            <input id="taskEditDesc" type="text" placeholder="Короткое описание" />
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">
+            Лимит выполнений (необязательно)
+          </span>
+          <div class="field__input">
+            <input
+              id="taskEditLimit"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              placeholder="Без лимита"
+            />
+          </div>
+          <div class="field__hint">
+            После достижения лимита задание автоматически удалится.
+          </div>
+        </label>
+
+        <div class="modal__error hidden" id="taskEditError"></div>
+        <button id="taskEditSave" class="btn btn--primary">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- Add promo modal -->
+    <div id="promoEditModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="1"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="promoEditClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">Новый промокод</h2>
+
+        <label class="field">
+          <span class="field__label">Код</span>
+          <div class="field__input">
+            <input id="promoEditCode" type="text" placeholder="например, SUMMER2026" />
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Награда ★ (звёзды)</span>
+          <div class="field__input">
+            <input id="promoEditStars" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" />
+            <span class="field__suffix">★</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Награда ADSTAR</span>
+          <div class="field__input">
+            <input id="promoEditAdstar" type="number" inputmode="numeric" min="0" step="1" placeholder="0" />
+            <span class="field__suffix">ADSTAR</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Лимит активаций (необязательно)</span>
+          <div class="field__input">
+            <input id="promoEditUses" type="number" inputmode="numeric" min="0" step="1" placeholder="Без лимита" />
+          </div>
+        </label>
+
+        <div class="modal__error hidden" id="promoEditError"></div>
+        <button id="promoEditSave" class="btn btn--primary">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- Promo redeem modal (for users) -->
+    <div id="promoRedeemModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="1"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="promoRedeemClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">Активировать промокод</h2>
+        <p class="modal__hint">Введите промокод, чтобы получить звёзды и ADSTAR.</p>
+
+        <label class="field">
+          <span class="field__label">Промокод</span>
+          <div class="field__input">
+            <input id="promoRedeemCode" type="text" placeholder="Введите код" autocomplete="off" />
+          </div>
+        </label>
+
+        <div class="modal__error hidden" id="promoRedeemError"></div>
+        <div class="modal__success hidden" id="promoRedeemSuccess"></div>
+        <button id="promoRedeemBtn" class="btn btn--primary">Активировать</button>
+      </div>
+    </div>
+
+    <!-- Check-in modal -->
+    <div id="checkinModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="checkin"></div>
+      <div class="modal__card checkin-card">
+        <button class="modal__close" id="checkinClose" aria-label="Закрыть">×</button>
+        <div class="checkin-hero">
+          <div class="checkin-hero__icon">🎁</div>
+          <h2 class="checkin-hero__title">Ежедневная награда</h2>
+          <p class="checkin-hero__sub">Заходите каждый день — серия растёт, призы становятся щедрее.</p>
+          <div class="checkin-streak-meta">
+            <div class="checkin-streak-meta__num" id="checkinStreakNum">0</div>
+            <div class="checkin-streak-meta__lbl">Дней подряд</div>
+          </div>
+        </div>
+        <div class="checkin-progress">
+          <div class="checkin-progress__bar"><span id="checkinProgressFill"></span></div>
+          <div class="checkin-progress__text" id="checkinProgressText">До недельного бонуса осталось 7 дней</div>
+        </div>
+        <div class="checkin-days" id="checkinDays"></div>
+        <button id="checkinClaimBtn" class="btn btn--primary checkin-claim-btn">🎉 Получить награду</button>
+        <div class="modal__error hidden" id="checkinError"></div>
+      </div>
+    </div>
+
+    <!-- Spin modal -->
+    <div id="spinModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="spin"></div>
+      <div class="modal__card spin-card">
+        <button class="modal__close" id="spinClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">Бонусное вращение</h2>
+
+        <div class="spin-mode">
+          <button class="spin-mode__btn spin-mode__btn--active" id="spinModeFree" data-mode="free">
+            <div class="spin-mode__name">Бесплатно</div>
+            <div class="spin-mode__sub" id="spinFreeSubtitle">25 заданий в день</div>
+          </button>
+          <button class="spin-mode__btn" id="spinModePaid" data-mode="paid">
+            <div class="spin-mode__name">Платно</div>
+            <div class="spin-mode__sub">10 ★</div>
+          </button>
+        </div>
+
+        <div class="spin-wheel-wrap">
+          <div class="spin-pointer" aria-hidden="true"></div>
+          <div class="spin-wheel" id="spinWheel">
+            <div class="spin-wheel__inner" id="spinWheelInner"></div>
+          </div>
+        </div>
+
+        <div class="spin-result hidden" id="spinResult">
+          <div class="spin-result__prize" id="spinResultPrize"></div>
+          <div class="spin-result__sub" id="spinResultSub"></div>
+        </div>
+
+        <div class="modal__error hidden" id="spinError"></div>
+        <div class="spin-status-note" id="spinStatusNote"></div>
+
+        <button id="spinDoBtn" class="btn btn--primary" style="margin-top:14px">🎰 Крутить!</button>
+      </div>
+    </div>
+
+    <!-- Admin: contest detail modal -->
+    <div id="contestDetailModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="contestDetail"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="contestDetailClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title" id="contestDetailTitle">Конкурс</h2>
+        <div class="contest-detail">
+          <div class="contest-detail__row">🎁 Приз: <b id="contestDetailPrize">—</b></div>
+          <div class="contest-detail__row">👥 Участников: <b id="contestDetailCount">0</b></div>
+          <div class="contest-detail__row" id="contestDetailWinnerRow">
+            🏆 Победитель: <b id="contestDetailWinner">не выбран</b>
+          </div>
+        </div>
+        <h3 class="contest-detail__entries-title">Список участников</h3>
+        <div id="contestDetailEntries" class="contest-detail__entries">
+          <div class="admin__empty">Загрузка…</div>
+        </div>
+        <div class="modal__error hidden" id="contestDetailError"></div>
+        <button id="contestPickWinnerBtn" class="btn btn--primary">
+          🎲 Определить победителя случайно
+        </button>
+      </div>
+    </div>
+
+    <!-- Admin: withdrawal detail modal -->
+    <div id="withdrawalModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="withdrawal"></div>
+      <div class="modal__card">
+        <button class="modal__close" id="withdrawalClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">Заявка на вывод</h2>
+        <div class="wd-detail">
+          <div class="wd-detail__row">Пользователь: <b id="wdUser">—</b></div>
+          <div class="wd-detail__row">Метод: <b id="wdMethod">—</b></div>
+          <div class="wd-detail__row">Сумма: <b id="wdAmount">—</b></div>
+          <div class="wd-detail__row">Получит: <b id="wdPayout">—</b></div>
+          <div class="wd-detail__row">Адрес/реквизиты: <b id="wdAddress">—</b></div>
+          <div class="wd-detail__row">Создана: <span id="wdCreated">—</span></div>
+          <div class="wd-detail__row">Статус: <b id="wdStatus">—</b></div>
+        </div>
+        <label class="field">
+          <span class="field__label">Комментарий (необязательно)</span>
+          <div class="field__input">
+            <input id="wdNote" type="text" placeholder="Например: tx hash или причина отклонения" />
+          </div>
+        </label>
+        <div class="modal__error hidden" id="wdError"></div>
+        <div class="wd-detail__actions">
+          <button id="wdRejectBtn" class="btn btn--danger">Отклонить</button>
+          <button id="wdApproveBtn" class="btn btn--primary">Одобрить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plinko modal -->
+    <div id="plinkoModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal__backdrop" data-close="plinko"></div>
+      <div class="modal__card plinko-card">
+        <button class="modal__close" id="plinkoClose" aria-label="Закрыть">×</button>
+        <h2 class="modal__title">🎯 Plinko</h2>
+        <div class="plinko-balance">
+          Баланс: <b><span class="star-mini">★</span> <span id="plinkoBalance">0</span></b>
+        </div>
+        <div class="plinko-board-wrap">
+          <canvas id="plinkoCanvas" width="360" height="440"></canvas>
+        </div>
+        <div class="plinko-result hidden" id="plinkoResult"></div>
+        <label class="field">
+          <span class="field__label">Ставка (★)</span>
+          <div class="field__input">
+            <input id="plinkoBet" type="number" inputmode="decimal" min="0.1" step="0.1" value="0.5" />
+            <span class="field__suffix">★</span>
+          </div>
+          <div class="quick">
+            <button class="quick__btn" data-plinko-bet="0.1">0.1</button>
+            <button class="quick__btn" data-plinko-bet="0.5">0.5</button>
+            <button class="quick__btn" data-plinko-bet="1">1</button>
+            <button class="quick__btn" data-plinko-bet="5">5</button>
+          </div>
+        </label>
+        <div class="modal__error hidden" id="plinkoError"></div>
+        <button id="plinkoPlayBtn" class="btn btn--primary">Бросить шарик</button>
+      </div>
+    </div>
+
+    <script src="/app.js?v=21"></script>
+  </body>
+</html>
